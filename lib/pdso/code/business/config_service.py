@@ -15,6 +15,10 @@ import re
 
 from pyrevit import script, DB
 
+# System/Windows Modules
+from System import String
+from System.Collections.Generic import Dictionary
+
 # Custom Modules
 from ..data.shared_parameter_constants import standard_pdso_parameters
 from .errors import PDSOError
@@ -60,7 +64,12 @@ def initialize_config(doc):
     if service.check_document_pdso_config_schema_exists():
         return False
     if not service.initialize_document_schema_with_defaults():
-        raise PDSOError("Could not write the default PDSO configuration.", 500)
+        raise PDSOError(
+            "Could not write the default PDSO configuration. {}".format(
+                service.last_error
+            ).strip(),
+            500,
+        )
     return True
 
 
@@ -102,7 +111,7 @@ def get_config(doc):
     return result
 
 
-def update_config(doc, updates):
+def update_config(doc, updates, allow_no_levels=False):
     """Change configuration fields. Must be called with no open transaction.
 
     Args:
@@ -115,6 +124,8 @@ def update_config(doc, updates):
             Silo uses these keys ("01-02" or "01, 03"), so a key can't contain
             "-" or ",". The tracked parameters
             ("tethered_parameters") are not changed here: see parameter_service.
+        allow_no_levels (bool): True lets an empty "levels_mapping" remove every
+            level mapping (Project Config). The API always refuses an empty map.
 
     Returns:
         dict: The configuration after the change (see get_config)
@@ -192,7 +203,8 @@ def update_config(doc, updates):
 
     if "levels_mapping" in updates:
         mapping = updates["levels_mapping"]
-        _require_map(mapping, "levels_mapping")
+        if not (allow_no_levels and mapping == {}):
+            _require_map(mapping, "levels_mapping")
         problems = [level_key_problem(key) for key in mapping]
         problems = [problem for problem in problems if problem]
         if problems:
@@ -201,12 +213,116 @@ def update_config(doc, updates):
             (str(key).strip(), find_level(doc, reference).Id)
             for key, reference in mapping.items()
         )
+        if not mapping:
+            # The storage library can't work out the types of an empty dict
+            values["levels_mapping"] = Dictionary[String, DB.ElementId]()
 
     initialize_config(doc)
     service = PDSOExtensibleStorageService(doc)
     if not service.update_document_config(**values):
-        raise PDSOError("Could not save the PDSO configuration.", 500)
+        raise PDSOError(
+            "Could not save the PDSO configuration. {}".format(
+                service.last_error
+            ).strip(),
+            500,
+        )
     return get_config(doc)
+
+
+def fields_not_saved(updates, saved):
+    """Names of the fields that the model doesn't hold after a save.
+
+    pyRevit's Transaction only logs a commit that Revit refuses, so a save can
+    fail without an exception.
+
+    Args:
+        updates (dict): The fields given to update_config, with level ids in
+            "levels_mapping"
+        saved (dict): What update_config returned
+
+    Returns:
+        list[str]: Sorted field names, empty if everything was saved
+    """
+    missing = []
+    for name, value in updates.items():
+        stored = saved.get(name)
+        if name == "program_volume_extrusion_height":
+            same = stored is not None and abs(stored - float(value)) < 1e-6
+        elif name == "levels_mapping":
+            same = value == dict(
+                (key, level["level_id"]) for key, level in (stored or {}).items()
+            )
+        else:
+            same = stored == value
+        if not same:
+            missing.append(name)
+    return sorted(missing)
+
+
+def mapping_row_problems(area_rows, level_rows):
+    """Problems in the mapping rows of Project Config that would lose a row.
+
+    Args:
+        area_rows (list): (area scheme name, parameter name) for each row
+        level_rows (list): (level identifier, level id or None) for each row
+
+    Returns:
+        list[str]: One sentence for each problem, empty if the rows can be saved
+    """
+    problems = []
+    if not area_rows:
+        problems.append(
+            "Add at least one area scheme mapping. The sync needs one to read "
+            "Area values."
+        )
+
+    parameters = []
+    for number, (scheme, parameter) in enumerate(area_rows, 1):
+        label = "Area scheme mapping row {}".format(number)
+        scheme = (scheme or "").strip()
+        parameter = (parameter or "").strip()
+        parameters.append(parameter)
+        if not scheme and not parameter:
+            problems.append("{} is empty. Fill it in or remove it.".format(label))
+        elif not scheme:
+            problems.append(
+                "{} ('{}'): choose an area scheme.".format(label, parameter)
+            )
+        elif not parameter:
+            problems.append(
+                "{} ('{}'): enter a parameter name.".format(label, scheme)
+            )
+    problems.extend(
+        _repeated_row_problems("Area scheme mapping", "parameter", parameters)
+    )
+
+    keys = []
+    for number, (key, level_id) in enumerate(level_rows, 1):
+        label = "Level mapping row {}".format(number)
+        key = (key or "").strip()
+        keys.append(key)
+        if not key and level_id is None:
+            problems.append("{} is empty. Fill it in or remove it.".format(label))
+        elif not key:
+            problems.append("{}: enter a level identifier.".format(label))
+        elif level_id is None:
+            problems.append("{} ('{}'): choose a Revit level.".format(label, key))
+    problems.extend(_repeated_row_problems("Level mapping", "identifier", keys))
+    return problems
+
+
+def _repeated_row_problems(label, noun, names):
+    """One sentence for each name that more than one row uses."""
+    problems = []
+    for name in sorted(set(name for name in names if name)):
+        rows = [str(i) for i, other in enumerate(names, 1) if other == name]
+        if len(rows) > 1:
+            problems.append(
+                "{} rows {} and {} use the same {} '{}'. Use each {} once.".format(
+                    label, ", ".join(rows[:-1]), rows[-1], noun, name, noun
+                )
+            )
+    return problems
 
 
 def check_uid_pattern(pattern):

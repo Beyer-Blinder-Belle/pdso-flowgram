@@ -287,6 +287,8 @@ class PDSO_View_Model_3_Parameters(PDSO_Base_View_Model):
         self._start_shared_parameter_file_check()
 
         self.has_unsaved_changes = not registry.is_configured
+        # Nothing the user did yet, so closing the window loses nothing
+        self.has_edits_to_discard = False
 
     # =========================================================================
     # Rows
@@ -779,6 +781,7 @@ class PDSO_View_Model_3_Parameters(PDSO_Base_View_Model):
 
     @has_unsaved_changes.setter
     def has_unsaved_changes(self, value):
+        self.has_edits_to_discard = value
         if self._has_unsaved_changes != value:
             self._has_unsaved_changes = value
             self.on_property_changed("has_unsaved_changes")

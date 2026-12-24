@@ -71,6 +71,12 @@ SYNC_OPTIONS = {
 }
 
 
+STACKING_WARNING = (
+    "Some programs have stacking errors. Their Program Volumes on levels that "
+    "did not resolve were kept as they are.\nCheck console for details."
+)
+
+
 def normalize_option(value):
     """A sync option value as SYNC_OPTIONS lists it ("Fix (if configured)" -> "Fix")."""
     if isinstance(value, basestring) and value.endswith(_OPTION_SUFFIX):  # noqa: F821 - IronPython 2.7 builtin
@@ -373,6 +379,26 @@ class PDSOSyncService(object):
             "program_volume_changes": self.program_volume_changes,
         }
 
+    def window_result(self):
+        """The result for a window: how it ended, and the text to show.
+
+        Returns:
+            tuple[str, str]: "success", "warning", "error" (it ran to the end,
+                but a phase failed) or "failed" (it stopped early), and the text
+        """
+        if not self.completed:
+            return "failed", (
+                "✗ Sync failed. It stopped before the end.\n{}\nCheck the console "
+                "for details.".format("\n".join(self.errors))
+            )
+        if self.errors:
+            return "error", self.completion_message
+        if self.validation_warning_message:
+            return "warning", "⚠️ Sync finished with warnings.\n{}".format(
+                STACKING_WARNING
+            )
+        return "success", self.completion_message
+
     def run(self):
         """Main sync process execution method (runs in Revit API context via external event).
 
@@ -593,11 +619,7 @@ class PDSOSyncService(object):
             if (
                 self.validation_warning_message
             ):
-                warning_summary = (
-                    "\n\nWARNING: Some programs have stacking errors. Their "
-                    "Program Volumes on levels that did not resolve were kept "
-                    "as they are.\nCheck console for details."
-                )
+                warning_summary = "\n\nWARNING: " + STACKING_WARNING
                 if self.completion_message:
                     self.completion_message += warning_summary
                 else:

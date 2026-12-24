@@ -144,6 +144,17 @@ A unit is an Area of the scheme that feeds `PDSO - GSF`, with a Data Silo inside
   Model: M-S1.
   Steps: open Sync Data and click Refresh.
   Expected: no "Script Error" on check 2.
+- [ ] **T-S24. The result box shows how the sync ended** [Y1]
+  Model: M-D1, M-D2, then a model with a PDSO configuration and no Data Silos.
+  Steps: (1) sync with everything right. (2) Change M-D2's stacking to `01-0X` and sync. (3) Sync the model with no Data Silos, if preflight lets you. (4) Open Sync Data, delete the PDSO configuration (or use a debugger to make the sync stop early), then click Run Sync Process.
+  Expected: (1) a green box. (2) A yellow box: "Sync finished with warnings". (3) A light red box: "Sync finished with errors", with the phase named; the step says "Finished with errors". (4) A solid red box: "Sync failed", with the reason.
+- [ ] **T-S25. Preflight text wraps** [Y7]
+  Model: M-D5, with a few UIDs that break the pattern.
+  Steps: open Sync Data at its default width and read the status banner. Open View Details. Make the window narrower.
+  Expected: the banner shows the whole "Last checked" time. Long messages continue on the next line, and nothing is cut off at the right.
+- [ ] **T-S26. Preflight icons show** [Y8]
+  Steps: open Sync Data on a model with an error and a warning. Fix the error, then click refresh.
+  Expected: the banner and all 17 checks have an icon (green, yellow or red). The icons change after the refresh.
 
 ### Area editing (API / MCP)
 
@@ -309,6 +320,20 @@ A unit is an Area of the scheme that feeds `PDSO - GSF`, with a Data Silo inside
 - [ ] **T-U9. Project Config refuses bad values** [K3]
   Steps: in Project Config, set the UID pattern to `(`, then save. Then fix it, set the extrusion height to 0, and save.
   Expected: each save says "Configuration not saved" with the reason, and nothing changes in the model. A good save still works and clears the unsaved mark.
+- [ ] **T-U11. A failed save shows in the window** [S3]
+  Model: M-S1, with a second user who has the project information checked out.
+  Steps: open Project Config, change the UID pattern, then click Save Configuration. Then have the other user sync and release it, reload latest, and save again.
+  Expected: the first save shows "Configuration not saved" in red, with a reason, at the top and next to the button. The change is still in the window. The second save works and shows "All settings saved".
+- [ ] **T-U12. Bad mapping rows stop the save** [S4]
+  Steps: in Project Config, add an empty area scheme row and an empty level row, clear the level identifier of another row, and give two level rows the same identifier. Click Save Configuration. Fix the rows and save again.
+  Expected: the first save lists each problem row by number and saves nothing. The second save keeps every row: close and open the window to check.
+- [ ] **T-U13. Remove every mapping row** [S4]
+  Model: M-L1.
+  Steps: remove every level row, save, close the window and open it again. Then remove every area scheme row and save.
+  Expected: the level rows stay removed, and preflight warns only about Data Silos with stacking. The area scheme save is refused: the window says at least one is needed.
+- [ ] **T-U14. Closing with unsaved changes** [A2]
+  Steps: do this in Project Config and in Parameter Manager. Make a change, then press Escape. Choose Keep editing. Click the X button and choose Discard changes. Open the window again and press Escape with no change. Make a change, save (or apply), then press Escape. Open both windows in M-S2 and close them at once. Last, make a change and close Revit.
+  Expected: Escape and X ask the same question. Keep editing leaves the change in place. With no change, after a save, and in M-S2, the window closes at once. Closing Revit doesn't hang or crash.
 - [ ] **T-U10. Quick Setup before Project Config** [F8]
   Steps: in a new model, click Quick Setup first.
   Expected: it says Project Config hasn't been saved and asks before it runs. After Project Config but before the Parameter Manager, it names the Parameter Manager.

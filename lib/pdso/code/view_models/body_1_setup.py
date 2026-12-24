@@ -102,6 +102,7 @@ class PDSO_View_Model_1_Setup(PDSO_Base_View_Model):
 
         # Unsaved changes tracking
         self._has_unsaved_changes = False
+        self._save_problem = ""  # why the last save failed
 
         # Worksharing/ownership status
         self._config_ownership_message = ""
@@ -158,6 +159,8 @@ class PDSO_View_Model_1_Setup(PDSO_Base_View_Model):
             # Defaults shown for a model with no configuration are not saved yet
             if getattr(self, "_showing_defaults", False):
                 self.has_unsaved_changes = True
+            # Nothing the user did yet, so closing the window loses nothing
+            self.has_edits_to_discard = False
 
     # =============================================================================
     # Observable Properties - Simple Fields
@@ -282,15 +285,27 @@ class PDSO_View_Model_1_Setup(PDSO_Base_View_Model):
     @has_unsaved_changes.setter
     def has_unsaved_changes(self, value):
         """Set unsaved changes flag and notify UI."""
+        self.has_edits_to_discard = value
         if self._has_unsaved_changes != value:
             self._has_unsaved_changes = value
             self.on_property_changed("has_unsaved_changes")
-            self.on_property_changed("unsaved_changes_message")  # Update message
-            self.on_property_changed("unsaved_changes_color")  # Update color
+            self._notify_save_status()
+
+    def _notify_save_status(self):
+        """Refresh the two save status texts (top and bottom of the window)."""
+        self.on_property_changed("unsaved_changes_message")
+        self.on_property_changed("unsaved_changes_color")
+
+    def _set_save_problem(self, problem):
+        """Show why a save failed. An empty text clears the message."""
+        self._save_problem = problem
+        self._notify_save_status()
 
     @property
     def unsaved_changes_message(self):
         """Get message for unsaved changes indicator."""
+        if self._save_problem:
+            return "Configuration not saved. {}".format(self._save_problem)
         return (
             "There are unsaved changes; to discard these changes, close this window without saving."
             if self._has_unsaved_changes
@@ -300,6 +315,8 @@ class PDSO_View_Model_1_Setup(PDSO_Base_View_Model):
     @property
     def unsaved_changes_color(self):
         """Get color for unsaved changes indicator."""
+        if self._save_problem:
+            return "#F44336"
         return "#FF9800" if self._has_unsaved_changes else "#4CAF50"
 
     @property
@@ -627,6 +644,7 @@ class PDSO_View_Model_1_Setup(PDSO_Base_View_Model):
             self.custom_event_handler.raise_event(self._do_save_configuration, self)
         except Exception as e:
             self.logger.error("Error initiating save: {}".format(e))
+            self._set_save_problem(str(e))
 
     # Cancel button removed - using unsaved changes indicator instead
     # def _on_cancel_clicked(self, sender, args):
@@ -1094,6 +1112,21 @@ class PDSO_View_Model_1_Setup(PDSO_Base_View_Model):
         self.logger.info("Saving configuration...")
 
         try:
+            # A row that can't be stored would be lost, so save nothing until
+            # every row is right
+            level_rows = self._level_rows()
+            problems = config_service.mapping_row_problems(
+                [(item.key, item.value) for item in self.area_scheme_mappings],
+                level_rows,
+            )
+            if problems:
+                self._set_save_problem(
+                    "Fix this, then click Save Configuration again:\n- {}".format(
+                        "\n- ".join(problems)
+                    )
+                )
+                return
+
             # Collect simple field values
             config_updates = {
                 "data_silo_family_name": self.data_silo_family_name,
@@ -1113,33 +1146,16 @@ class PDSO_View_Model_1_Setup(PDSO_Base_View_Model):
             # scheme}. Rows on this screen are (area scheme, parameter).
             area_mappings = {}
             for item in self.area_scheme_mappings:
-                if item.key and item.value:
-                    area_mappings[item.value] = item.key
-            # Only add if not empty (extensible storage can't handle empty dicts)
-            if area_mappings:
-                config_updates["area_scheme_mappings"] = area_mappings
+                area_mappings[item.value.strip()] = item.key
+            config_updates["area_scheme_mappings"] = area_mappings
 
             # Subcategory mappings removed - will be auto-generated from area schemes
 
-            # Build levels_mapping dictionary with natural sorting
-            level_mappings_list = []
-            for item in self.levels_mappings:
-                if item.key and item.value:
-                    # config_service finds the level by id (and checks the key)
-                    level_mappings_list.append((item.key.strip(), id_value(item.value)))
-
-            # Apply natural sort to keys
-            level_mappings_list.sort(
-                key=lambda x: ConfigMappingItem.natural_sort_key(x[0])
+            # config_service finds each level by id (and checks the key). No rows
+            # is fine: only stacking needs level mappings.
+            config_updates["levels_mapping"] = dict(
+                (key.strip(), level_id) for key, level_id in level_rows
             )
-
-            # Convert to dictionary
-            level_mappings = {}
-            for key, value in level_mappings_list:
-                level_mappings[key] = value
-            # Only add if not empty
-            if level_mappings:
-                config_updates["levels_mapping"] = level_mappings
 
             # Log config being saved
             self.logger.info(
@@ -1150,22 +1166,52 @@ class PDSO_View_Model_1_Setup(PDSO_Base_View_Model):
 
             # Same checks and storage as the API (transaction handled there)
             try:
-                config_service.update_config(
-                    self.ext_storage_service.document, config_updates
+                saved = config_service.update_config(
+                    self.ext_storage_service.document,
+                    config_updates,
+                    allow_no_levels=True,
                 )
             except PDSOError as error:
                 self.logger.error(
                     "❌ **Configuration not saved.** {}".format(error)
                 )
+                self._set_save_problem(str(error))
+                return
+            not_saved = config_service.fields_not_saved(config_updates, saved)
+            if not_saved:
+                self.logger.error(
+                    "❌ **Configuration not saved.** Fields: {}".format(
+                        ", ".join(not_saved)
+                    )
+                )
+                self._set_save_problem(
+                    "Revit didn't accept the change. Someone else may have the "
+                    "project settings checked out. The pyRevit console may say more."
+                )
                 return
             self.logger.info("Configuration saved successfully")
             self.logger.info("✅ **Configuration saved successfully**")
+            self._set_save_problem("")
             self.has_unsaved_changes = False  # Clear unsaved changes flag
 
         except Exception as e:
             self.logger.error("Error saving configuration: {}".format(str(e)))
             self.logger.error("Full traceback:\n{}".format(traceback.format_exc()))
             self.logger.error("❌ **Error saving configuration:** {}".format(str(e)))
+            self._set_save_problem(str(e))
+
+    def _level_rows(self):
+        """The level rows as (identifier, level id).
+
+        The id is None if no level is chosen, or if the level was deleted (the
+        row shows no level then).
+        """
+        known = set(id_value(level["id"]) for level in self._cached_levels or [])
+        rows = []
+        for item in self.levels_mappings:
+            level_id = id_value(item.value) if item.value else None
+            rows.append((item.key, level_id if level_id in known else None))
+        return rows
 
     # Cancel functionality removed - using unsaved changes indicator instead
     # def _cancel_configuration(self):
