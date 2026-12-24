@@ -25,6 +25,15 @@ from ..business.preflight_service import (
 )
 from ..business.sync_service import PDSOSyncService
 
+# Result of a sync -> (border and text color, background, step text). A step
+# text of None keeps the step that the sync stopped at.
+SYNC_RESULT_STYLES = {
+    "success": ("#2E7D32", "#E8F5E9", "Complete!"),
+    "warning": ("#B45309", "#FFF9C4", "Finished with warnings"),
+    "error": ("#C62828", "#FFEBEE", "Finished with errors"),
+    "failed": ("#FFFFFF", "#C62828", None),
+}
+
 
 class PDSO_View_Model_2_Harvest_Areas(PDSO_Base_View_Model):
     """ViewModel for Data Harvesting & Sync UI.
@@ -82,6 +91,8 @@ class PDSO_View_Model_2_Harvest_Areas(PDSO_Base_View_Model):
         self._progress_status = ""
         self._completion_message = ""
         self._completion_message_visibility = Visibility.Collapsed
+        self._completion_foreground = SYNC_RESULT_STYLES["success"][0]
+        self._completion_background = SYNC_RESULT_STYLES["success"][1]
 
         # Configuration options (will be read from ComboBoxes)
         self._area_harvest_workset_option = "Fix"
@@ -320,7 +331,7 @@ class PDSO_View_Model_2_Harvest_Areas(PDSO_Base_View_Model):
             text_color = "#9E9E9E"  # Gray for unknown
 
         # Update icon
-        icon_element.Tag = icon_path
+        self._set_icon(icon_element, icon_path)
 
         # Update text color
         try:
@@ -329,6 +340,11 @@ class PDSO_View_Model_2_Harvest_Areas(PDSO_Base_View_Model):
             text_element.Foreground = SolidColorBrush(color)
         except Exception as e:
             self.logger.warning("Failed to set text color: {}".format(str(e)))
+
+    def _set_icon(self, image, icon_path):
+        """Show an icon file in an Image (the Tag alone doesn't load it)."""
+        image.Tag = icon_path
+        self.fix_image_sources(image)
 
     # ========================================
     # Event Handlers
@@ -506,7 +522,9 @@ class PDSO_View_Model_2_Harvest_Areas(PDSO_Base_View_Model):
             self.preflight_checks_passed = False
             self.can_run_sync = False
             if self.preflight_status_icon:
-                self.preflight_status_icon.Tag = self.preflight_status_icon_path
+                self._set_icon(
+                    self.preflight_status_icon, self.preflight_status_icon_path
+                )
             return
 
         # Set message and colors based on results
@@ -550,7 +568,7 @@ class PDSO_View_Model_2_Harvest_Areas(PDSO_Base_View_Model):
 
         # Update the main preflight status icon
         if self.preflight_status_icon:
-            self.preflight_status_icon.Tag = self.preflight_status_icon_path
+            self._set_icon(self.preflight_status_icon, self.preflight_status_icon_path)
 
     def _execute_sync_process(self):
         """Main sync process execution method (runs in Revit API context via external event).
@@ -577,6 +595,24 @@ class PDSO_View_Model_2_Harvest_Areas(PDSO_Base_View_Model):
         service.run()
         self._validation_warning_message = service.validation_warning_message
         self._on_sync_progress(service)
+        self._show_sync_result(service)
+
+    def _show_sync_result(self, service):
+        """Show how the sync ended, in the color of the result.
+
+        Args:
+            service (PDSOSyncService): The service, after run()
+        """
+        level, message = service.window_result()
+        foreground, background, step = SYNC_RESULT_STYLES[level]
+        if step:
+            self.current_step = step
+        if level == "error":
+            self.progress_status = "Not every phase finished"
+        self.completion_foreground = foreground
+        self.completion_background = background
+        self.completion_message = message
+        self.completion_message_visibility = Visibility.Visible
 
     def _on_sync_progress(self, service):
         """Copy the progress of the sync service to the UI properties.
@@ -588,12 +624,6 @@ class PDSO_View_Model_2_Harvest_Areas(PDSO_Base_View_Model):
         self.progress_status = service.progress_status
         self.progress_value = service.progress_value
         self.progress_max = service.progress_max
-        self.completion_message = service.completion_message
-        self.completion_message_visibility = (
-            Visibility.Visible
-            if service.completion_message_visible
-            else Visibility.Collapsed
-        )
 
         # Force WPF to process pending UI updates so progress bar actually displays
         Dispatcher.CurrentDispatcher.Invoke(
@@ -960,6 +990,30 @@ class PDSO_View_Model_2_Harvest_Areas(PDSO_Base_View_Model):
         if self._completion_message != value:
             self._completion_message = value
             self.on_property_changed("completion_message")
+
+    @property
+    def completion_foreground(self):
+        """Get the border and text color of the result box."""
+        return self._completion_foreground
+
+    @completion_foreground.setter
+    def completion_foreground(self, value):
+        """Set the border and text color of the result box and notify UI."""
+        if self._completion_foreground != value:
+            self._completion_foreground = value
+            self.on_property_changed("completion_foreground")
+
+    @property
+    def completion_background(self):
+        """Get the background color of the result box."""
+        return self._completion_background
+
+    @completion_background.setter
+    def completion_background(self, value):
+        """Set the background color of the result box and notify UI."""
+        if self._completion_background != value:
+            self._completion_background = value
+            self.on_property_changed("completion_background")
 
     @property
     def completion_message_visibility(self):

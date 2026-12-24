@@ -65,8 +65,8 @@
                     <Border BorderBrush="#E0E0E0" BorderThickness="1" Padding="10"
                         CornerRadius="3" Margin="0,0,0,10"
                         Background="{Binding preflight_status_background}">
-                        <StackPanel Orientation="Horizontal">
-                            <Image x:Name="PreflightStatusIcon"
+                        <DockPanel>
+                            <Image DockPanel.Dock="Left" x:Name="PreflightStatusIcon"
                                 Width="16" Height="16"
                                 Margin="0,0,8,0"
                                 VerticalAlignment="Top" />
@@ -75,7 +75,7 @@
                                 FontWeight="Bold"
                                 HorizontalAlignment="Left"
                                 Foreground="{Binding preflight_status_foreground}" />
-                        </StackPanel>
+                        </DockPanel>
                     </Border>
 
                     <Expander x:Name="PreflightChecksExpander"
@@ -87,155 +87,172 @@
                             <TextBlock FontSize="12" FontWeight="Bold"
                                 Text="Config Validation" Margin="0,5,0,5" />
                             <StackPanel Margin="15,0,0,10">
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Image x:Name="CheckConfigIcon" Width="16" Height="16"
-                                        Margin="0,0,4,0" />
+                                <DockPanel Margin="0,2">
+                                    <Image DockPanel.Dock="Left" x:Name="CheckConfigIcon" Width="16" Height="16"
+                                        Margin="0,0,4,0"
+                                        VerticalAlignment="Top" />
                                     <TextBlock x:Name="CheckConfigText"
                                         Text="{Binding check_config_status}"
                                         TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Image x:Name="CheckLevelMappingsIcon" Width="16" Height="16"
-                                        Margin="0,0,4,0" />
+                                </DockPanel>
+                                <DockPanel Margin="0,2">
+                                    <Image DockPanel.Dock="Left" x:Name="CheckLevelMappingsIcon" Width="16" Height="16"
+                                        Margin="0,0,4,0"
+                                        VerticalAlignment="Top" />
                                     <TextBlock x:Name="CheckLevelMappingsText"
                                         Text="{Binding check_level_mappings_status}"
                                         TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </StackPanel>
+                                </DockPanel>
                             </StackPanel>
 
                             <!-- Basic Area Validation Group -->
                             <TextBlock FontSize="12" FontWeight="Bold"
                                 Text="Basic Area Validation" Margin="0,5,0,5" />
                             <StackPanel Margin="15,0,0,10">
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Image x:Name="CheckAreaSchemesIcon" Width="16" Height="16"
-                                        Margin="0,0,4,0" />
+                                <DockPanel Margin="0,2">
+                                    <Image DockPanel.Dock="Left" x:Name="CheckAreaSchemesIcon" Width="16" Height="16"
+                                        Margin="0,0,4,0"
+                                        VerticalAlignment="Top" />
                                     <TextBlock x:Name="CheckAreaSchemesText"
                                         Text="{Binding check_area_schemes_status}"
                                         TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Image x:Name="CheckAreaInstancesIcon" Width="16" Height="16"
-                                        Margin="0,0,4,0" />
+                                </DockPanel>
+                                <DockPanel Margin="0,2">
+                                    <Image DockPanel.Dock="Left" x:Name="CheckAreaInstancesIcon" Width="16" Height="16"
+                                        Margin="0,0,4,0"
+                                        VerticalAlignment="Top" />
                                     <TextBlock x:Name="CheckAreaInstancesText"
                                         Text="{Binding check_area_instances_status}"
                                         TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Image x:Name="CheckGroupedAreasIcon" Width="16" Height="16"
-                                        Margin="0,0,4,0" />
+                                </DockPanel>
+                                <DockPanel Margin="0,2">
+                                    <Image DockPanel.Dock="Left" x:Name="CheckGroupedAreasIcon" Width="16" Height="16"
+                                        Margin="0,0,4,0"
+                                        VerticalAlignment="Top" />
                                     <TextBlock x:Name="CheckGroupedAreasText"
                                         Text="{Binding check_grouped_areas_status}"
                                         TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </StackPanel>
+                                </DockPanel>
                             </StackPanel>
 
                             <!-- Generic Models Validation Group -->
                             <TextBlock FontSize="12" FontWeight="Bold"
                                 Text="Generic Models Validation" Margin="0,5,0,5" />
                             <StackPanel Margin="15,0,0,10">
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Image x:Name="CheckDataSiloFamilyIcon" Width="16" Height="16"
-                                        Margin="0,0,4,0" />
+                                <DockPanel Margin="0,2">
+                                    <Image DockPanel.Dock="Left" x:Name="CheckDataSiloFamilyIcon" Width="16" Height="16"
+                                        Margin="0,0,4,0"
+                                        VerticalAlignment="Top" />
                                     <TextBlock x:Name="CheckDataSiloFamilyText"
                                         Text="{Binding check_data_silo_family_loaded_status}"
                                         TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Image x:Name="CheckDataSiloInstancesIcon" Width="16"
-                                        Height="16" Margin="0,0,4,0" />
+                                </DockPanel>
+                                <DockPanel Margin="0,2">
+                                    <Image DockPanel.Dock="Left" x:Name="CheckDataSiloInstancesIcon" Width="16"
+                                        Height="16" Margin="0,0,4,0"
+                                        VerticalAlignment="Top" />
                                     <TextBlock x:Name="CheckDataSiloInstancesText"
                                         Text="{Binding check_data_silo_instances_status}"
                                         TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Image x:Name="CheckUidUniquenessIcon" Width="16" Height="16"
-                                        Margin="0,0,4,0" />
+                                </DockPanel>
+                                <DockPanel Margin="0,2">
+                                    <Image DockPanel.Dock="Left" x:Name="CheckUidUniquenessIcon" Width="16" Height="16"
+                                        Margin="0,0,4,0"
+                                        VerticalAlignment="Top" />
                                     <TextBlock x:Name="CheckUidUniquenessText"
                                         Text="{Binding check_uid_uniqueness_status}"
                                         TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Image x:Name="CheckUidPatternIcon" Width="16" Height="16"
-                                        Margin="0,0,4,0" />
+                                </DockPanel>
+                                <DockPanel Margin="0,2">
+                                    <Image DockPanel.Dock="Left" x:Name="CheckUidPatternIcon" Width="16" Height="16"
+                                        Margin="0,0,4,0"
+                                        VerticalAlignment="Top" />
                                     <TextBlock x:Name="CheckUidPatternText"
                                         Text="{Binding check_uid_pattern_status}"
                                         TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Image x:Name="CheckGenericModelParamsIcon" Width="16"
-                                        Height="16" Margin="0,0,4,0" />
+                                </DockPanel>
+                                <DockPanel Margin="0,2">
+                                    <Image DockPanel.Dock="Left" x:Name="CheckGenericModelParamsIcon" Width="16"
+                                        Height="16" Margin="0,0,4,0"
+                                        VerticalAlignment="Top" />
                                     <TextBlock x:Name="CheckGenericModelParamsText"
                                         Text="{Binding check_generic_model_parameters_status}"
                                         TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </StackPanel>
+                                </DockPanel>
                             </StackPanel>
 
                             <!-- Per Area Checks Group -->
                             <TextBlock FontSize="12" FontWeight="Bold"
                                 Text="Per Area Checks" Margin="0,5,0,5" />
                             <StackPanel Margin="15,0,0,10">
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Image x:Name="CheckAreasMultipleDataSilosIcon" Width="16"
-                                        Height="16" Margin="0,0,4,0" />
+                                <DockPanel Margin="0,2">
+                                    <Image DockPanel.Dock="Left" x:Name="CheckAreasMultipleDataSilosIcon" Width="16"
+                                        Height="16" Margin="0,0,4,0"
+                                        VerticalAlignment="Top" />
                                     <TextBlock x:Name="CheckAreasMultipleDataSilosText"
                                         Text="{Binding check_areas_multiple_data_silos_status}"
                                         TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Image x:Name="CheckAreasNoDataSilosIcon" Width="16" Height="16"
-                                        Margin="0,0,4,0" />
+                                </DockPanel>
+                                <DockPanel Margin="0,2">
+                                    <Image DockPanel.Dock="Left" x:Name="CheckAreasNoDataSilosIcon" Width="16" Height="16"
+                                        Margin="0,0,4,0"
+                                        VerticalAlignment="Top" />
                                     <TextBlock x:Name="CheckAreasNoDataSilosText"
                                         Text="{Binding check_areas_no_data_silos_status}"
                                         TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </StackPanel>
+                                </DockPanel>
                             </StackPanel>
 
                             <!-- Per Data Silo Checks Group -->
                             <TextBlock FontSize="12" FontWeight="Bold"
                                 Text="Per Data Silo Checks" Margin="0,5,0,5" />
                             <StackPanel Margin="15,0,0,10">
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Image x:Name="CheckDataSilosPartialContainmentIcon" Width="16"
-                                        Height="16" Margin="0,0,4,0" />
+                                <DockPanel Margin="0,2">
+                                    <Image DockPanel.Dock="Left" x:Name="CheckDataSilosPartialContainmentIcon" Width="16"
+                                        Height="16" Margin="0,0,4,0"
+                                        VerticalAlignment="Top" />
                                     <TextBlock x:Name="CheckDataSilosPartialContainmentText"
                                         Text="{Binding check_data_silos_partial_containment_status}"
                                         TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Image x:Name="CheckDataSilosNoContainmentIcon" Width="16"
-                                        Height="16" Margin="0,0,4,0" />
+                                </DockPanel>
+                                <DockPanel Margin="0,2">
+                                    <Image DockPanel.Dock="Left" x:Name="CheckDataSilosNoContainmentIcon" Width="16"
+                                        Height="16" Margin="0,0,4,0"
+                                        VerticalAlignment="Top" />
                                     <TextBlock x:Name="CheckDataSilosNoContainmentText"
                                         Text="{Binding check_data_silos_no_containment_status}"
                                         TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </StackPanel>
+                                </DockPanel>
                             </StackPanel>
 
                             <!-- Worksharing Group -->
                             <TextBlock FontSize="12" FontWeight="Bold"
                                 Text="Worksharing Availability Checks" Margin="0,5,0,5" />
                             <StackPanel Margin="15,0,0,10">
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Image x:Name="CheckDataSilosAvailabilityIcon" Width="16"
-                                        Height="16" Margin="0,0,4,0" />
+                                <DockPanel Margin="0,2">
+                                    <Image DockPanel.Dock="Left" x:Name="CheckDataSilosAvailabilityIcon" Width="16"
+                                        Height="16" Margin="0,0,4,0"
+                                        VerticalAlignment="Top" />
                                     <TextBlock x:Name="CheckDataSilosAvailabilityText"
                                         Text="{Binding check_data_silos_availability_status}"
                                         TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Image x:Name="CheckProgramVolumesAvailabilityIcon" Width="16"
-                                        Height="16" Margin="0,0,4,0" />
+                                </DockPanel>
+                                <DockPanel Margin="0,2">
+                                    <Image DockPanel.Dock="Left" x:Name="CheckProgramVolumesAvailabilityIcon" Width="16"
+                                        Height="16" Margin="0,0,4,0"
+                                        VerticalAlignment="Top" />
                                     <TextBlock x:Name="CheckProgramVolumesAvailabilityText"
                                         Text="{Binding check_program_volumes_availability_status}"
                                         TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,2">
-                                    <Image x:Name="CheckAreasAvailabilityIcon" Width="16"
-                                        Height="16" Margin="0,0,4,0" />
+                                </DockPanel>
+                                <DockPanel Margin="0,2">
+                                    <Image DockPanel.Dock="Left" x:Name="CheckAreasAvailabilityIcon" Width="16"
+                                        Height="16" Margin="0,0,4,0"
+                                        VerticalAlignment="Top" />
                                     <TextBlock x:Name="CheckAreasAvailabilityText"
                                         Text="{Binding check_areas_availability_status}"
                                         TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </StackPanel>
+                                </DockPanel>
                             </StackPanel>
                         </StackPanel>
                     </Expander>
@@ -444,13 +461,15 @@
                         Foreground="#666666" Margin="0,0,0,15" />
 
                     <!-- Completion Message -->
-                    <Border BorderBrush="#4CAF50" BorderThickness="2" Padding="10"
+                    <Border BorderBrush="{Binding completion_foreground}"
+                        Background="{Binding completion_background}"
+                        BorderThickness="2" Padding="10"
                         CornerRadius="3" Margin="0,10,0,0"
                         Visibility="{Binding completion_message_visibility}">
                         <TextBlock Text="{Binding completion_message}"
                             TextWrapping="Wrap"
                             FontWeight="Bold"
-                            Foreground="#4CAF50" />
+                            Foreground="{Binding completion_foreground}" />
                     </Border>
 
                 </StackPanel>

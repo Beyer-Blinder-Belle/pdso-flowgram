@@ -57,12 +57,19 @@ class PDSO_Base_View_Model(forms.WPFWindow, INotifyPropertyChanged):
         # ProcessController will access output through logger_manager
         self.process_controller = PDSOProcessController()
 
+        # True when closing the window would lose changes the user made
+        self.has_edits_to_discard = False
+        self._is_asking_to_close = False
+
         # INotifyPropertyChanged implementation
         self._property_changed_handlers = []
 
     def setup(self, xaml_file_name):
         """Complete setup of the view model (called after window creation)"""
         self.logger.info("🎨 Start: View model setup process")
+
+        # Escape, the X button and Alt+F4 all raise Closing
+        self.Closing += self._on_window_closing
 
         # Link WPF resource libraries
         self.logger.info("Start: Linking WPF resources")
@@ -85,6 +92,29 @@ class PDSO_Base_View_Model(forms.WPFWindow, INotifyPropertyChanged):
         # self.logger.debug("Completed: Setting up dynamic UI elements")
 
         self.logger.info("🎨 Completed: View model setup process")
+
+    def _on_window_closing(self, sender, args):
+        """Ask before closing if the user has changes that aren't in the model."""
+        if not self.has_edits_to_discard:
+            return
+        if self._is_asking_to_close:
+            args.Cancel = True  # the question is already on screen
+            return
+        self._is_asking_to_close = True
+        try:
+            discard = "Discard changes"
+            choice = forms.alert(
+                "Close this window and lose your changes?",
+                title=self.Title,
+                sub_msg="Your changes haven't been saved to the model.",
+                options=["Keep editing", discard],
+            )
+            args.Cancel = choice != discard
+        except Exception as e:
+            # Don't trap the user in a window that can't ask
+            self.logger.error("Error asking about unsaved changes: {}".format(e))
+        finally:
+            self._is_asking_to_close = False
 
     # INotifyPropertyChanged implementation for WPF data binding
     def add_PropertyChanged(self, handler):

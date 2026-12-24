@@ -97,7 +97,9 @@ Program Volume shapes come from the Area in the `PDSO - GSF` scheme. If there's 
 
 Identifiers should sort correctly (`01`, `02`, ... `10`). For several buildings, prefix them, for example `A07` or `B03`. An identifier can't contain `-` or `,`, because stacking uses them for ranges and lists: write `B1.03`, not `B1-03`. Click **Sort by Identifier**. You can add levels later too.
 
-Click **Save Configuration**.
+Click **Save Configuration**. If something stops the save, the window says why in red and saves nothing, for example when a mapping row is incomplete or two rows use the same identifier. Fix it and save again. You can remove every level mapping, but the sync needs at least one area scheme mapping.
+
+Project Config and Parameter Manager ask before they close with unsaved changes.
 
 ### 2. Choose your parameters
 
@@ -173,6 +175,8 @@ Save (and sync with central) first. Then click **Sync Data**.
    1. **Area Harvest**: finds the Area each Data Silo sits in for each scheme and writes its SF to `PDSO - GSF`/`NSF`/`ZFA`, and stamps `PDSO - Last Synced`.
    2. **Family Geometry**: creates or updates one Program Volume family per Data Silo, shaped from its GSF Area (or its smallest Area if there's no `PDSO - GSF` scheme) and extruded to the configured height.
    3. **Instance Updates**: places a Program Volume instance on the Data Silo's level and each stacked level, removes ones no longer needed, and copies every tracked parameter from the Data Silo onto them.
+
+When the sync ends, a box shows the result: green for success, yellow for warnings, light red if a phase had errors, and solid red if the sync stopped early.
 
 Keep the console open. It logs each step and any element it skipped.
 

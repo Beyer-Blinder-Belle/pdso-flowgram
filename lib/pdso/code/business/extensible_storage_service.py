@@ -44,6 +44,7 @@ class PDSOExtensibleStorageService(object):
 
         self.document = document
         self.data_storage_element = document.ProjectInformation
+        self.last_error = ""  # why the last write failed
 
     def check_document_pdso_config_schema_exists(self):
         """Check if document-level PDSO config schema exists.
@@ -154,6 +155,7 @@ class PDSOExtensibleStorageService(object):
             return True
 
         except Exception as e:
+            self.last_error = str(e)
             logger.error("Failed to initialize document schema: {}".format(e))
             return False
 
@@ -315,6 +317,7 @@ class PDSOExtensibleStorageService(object):
             return True
 
         except Exception as e:
+            self.last_error = str(e)
             logger.error("Error updating document config: {}".format(str(e)))
             logger.error("Full traceback:\n{}".format(traceback.format_exc()))
             return False
